@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vivi, a 2027 surprise ✨</title>
+<meta name="claude:search" content="An interactive 3D New Year 2027 surprise for Vivi. Tap through a galaxy portal, a golden 2027, glass message cards, a wishing crystal and a fireworks finale with music.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080626;--gold:#ffd36b;--ink:#f5efff;--v:#a77bff}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 17px/1.5 Quicksand,system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;padding:70px 22px calc(34px + env(safe-area-inset-bottom));text-align:center;perspective:900px;pointer-events:none}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;text-wrap:balance;text-shadow:0 0 24px #7c4dff,0 2px 8px #000}
+h1{font-size:clamp(26px,7vw,54px);line-height:1.25}h2{font-size:clamp(20px,5vw,34px)}
+p{max-width:32ch;text-shadow:0 2px 8px #000}
+button{pointer-events:auto;font:700 15px Quicksand,system-ui,sans-serif;color:#241300;background:linear-gradient(#ffeaa8,#e8a62f);border:0;border-radius:99px;padding:15px 30px;cursor:pointer;box-shadow:0 6px 0 #8a5a0c,0 0 34px #ffc14d99}
+button:hover{transform:translateY(-3px) rotateX(12deg)}button:active{transform:translateY(5px)}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#mute{position:fixed;z-index:3;right:14px;top:calc(12px + env(safe-area-inset-top));padding:8px 14px;font-size:13px}
+.card{width:min(340px,86vw);min-height:220px;margin:auto;display:grid;place-items:center;padding:30px;border-radius:28px;background:linear-gradient(135deg,#ffffff30,#ffffff08 45%,#7c4dff33);border:1px solid #e3d2ff;box-shadow:0 0 34px #9b6bff99,inset 0 0 30px #9b6bff44,0 30px 50px #0009;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font:400 20px/1.6 Unbounded,system-ui,sans-serif;transform-style:preserve-3d;pointer-events:auto}
+.card span{display:inline-block;transform:translateZ(45px)}
+.w{display:inline-block;white-space:pre}
+#fade{position:fixed;inset:0;background:#000;pointer-events:none;opacity:1}
+</style></head><body>
+<div id="ui"></div><div id="fade"></div><button id="mute">Sound off</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+const $=s=>document.querySelector(s),ui=$('#ui'),R=(a=1)=>(Math.random()-.5)*2*a;
+if(!window.THREE||!window.gsap){ui.innerHTML='<h2>Couldn’t load the magic. Check your internet and reopen.</h2>';$('#fade').remove();throw 0}
+const small=innerWidth<700,N=small?1400:3500;
+let ren;try{ren=new THREE.WebGLRenderer({antialias:!small})}catch(e){ui.innerHTML='<h2>Happy New Year 2027, Vivi! ✨</h2>';$('#fade').remove();throw e}
+ren.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2));document.body.prepend(ren.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080626);
+const cam=new THREE.PerspectiveCamera(60,1,.1,400),rig={z:14};
+const comp=new THREE.EffectComposer(ren);comp.addPass(new THREE.RenderPass(scene,cam));
+comp.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),1,.6,.25));
+function size(){ren.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}size();addEventListener('resize',size);
+
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'#fffc');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function points(n,fn,color,s){n=Math.floor(n);const a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set(fn(i),i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));const p=new THREE.Points(g,new THREE.PointsMaterial({color,size:s,map:dot,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(p);return p}
+const stars=points(N,()=>[R(70),R(70),R(70)],0xcfd4ff,.35),nebula=points(N/8,()=>[R(45),R(25),-25+R(15)],0x6a2fd0,3),dust=points(N/5,()=>[R(14),R(12),R(8)],0xffc85a,.12);
+nebula.material.opacity=.22;
+
+scene.add(new THREE.AmbientLight(0x6a5acd,.7));
+[[0xffe2a0,8,8,10],[0x9b5bff,-10,-4,6],[0x49c6ff,6,-8,-4]].forEach(([c,x,y,z])=>{const l=new THREE.PointLight(c,1.3,60);l.position.set(x,y,z);scene.add(l)});
+const gold=new THREE.MeshStandardMaterial({color:0xffc24a,metalness:.85,roughness:.22,emissive:0x5a3300});
+{const e=new THREE.Scene();e.background=new THREE.Color(0x241650);[0xffffff,0xffc86b,0x9b6bff,0xffffff].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(2),new THREE.MeshBasicMaterial({color:c}));m.position.set(Math.cos(i*1.6)*8,4-i*2,Math.sin(i*1.6)*8);e.add(m)});gold.envMap=new THREE.PMREMGenerator(ren).fromScene(e,.04).texture}
+
+const portal=new THREE.Group();scene.add(portal);
+for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(2+i*.45,.035,8,90),new THREE.MeshBasicMaterial({color:i%2?0xa77bff:0xffd36b}));m.position.z=-i*1.2;portal.add(m)}
+const swirl=points(N/3,i=>{const r=Math.random()*5+.3,a=r*1.8+(i%3)*2.09+R(.3);return[Math.cos(a)*r,Math.sin(a)*r,R(.5)-r*.6]},0xffd98a,.13);portal.add(swirl);
+portal.scale.setScalar(.001);
+const seed=points(1,()=>[0,0,0],0xffd36b,1.2);
+
+const year=new THREE.Group();scene.add(year);
+const arc=[...Array(25)].map((_,i)=>[Math.cos(i/24*6.283),Math.sin(i/24*6.283)*1.7]);
+const two=[[-.9,1],[-.7,1.45],[-.3,1.7],[.3,1.7],[.75,1.4],[.9,.95],[.75,.45],[-.9,-1.7],[.95,-1.7]];
+const ball=new THREE.SphereGeometry(.22,14,10),up=new THREE.Vector3(0,1,0);
+[two,arc,two,[[-.9,1.7],[.9,1.7],[-.35,-1.7]]].forEach((path,d)=>{const g=new THREE.Group();g.position.x=(d-1.5)*2.6;year.add(g);path.forEach((p,i)=>{const a=new THREE.Vector3(...p,0),s=new THREE.Mesh(ball,gold);s.position.copy(a);g.add(s);if(!i)return;const b=new THREE.Vector3(...path[i-1],0),v=a.clone().sub(b),c=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,v.length(),14),gold);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(up,v.normalize());g.add(c)})});
+year.scale.setScalar(.001);
+
+const crystal=new THREE.Group();scene.add(crystal);
+const gem=new THREE.Mesh(new THREE.OctahedronGeometry(1.7),gold.clone());gem.material.flatShading=true;gem.scale.y=1.4;
+crystal.add(gem,new THREE.LineSegments(new THREE.EdgesGeometry(gem.geometry),new THREE.LineBasicMaterial({color:0xfff2c0})));
+crystal.children[1].scale.y=1.4;
+const orbit=new THREE.Mesh(new THREE.TorusGeometry(2.7,.03,8,90),new THREE.MeshBasicMaterial({color:0xa77bff}));orbit.rotation.x=1.3;crystal.add(orbit);crystal.scale.setScalar(.001);
+
+const charms=[...Array(small?8:14)].map((_,i)=>{const m=new THREE.Mesh([new THREE.OctahedronGeometry(.25),new THREE.TorusKnotGeometry(.2,.06,48,8),new THREE.TorusGeometry(.25,.06,8,24)][i%3],new THREE.MeshStandardMaterial({color:0x222244,emissive:[0x7c4dff,0x2aa9ff,0xc98a1b][i%3]}));m.position.set((i%2?1:-1)*(3+Math.random()*5),R(6),-3+R(4));scene.add(m);return m});
+
+let bursts=[],auto=0;
+function burst(x,y,z,big){const n=small?110:220,col=[0xffd36b,0xff7ad9,0x7ad7ff,0xb38cff][Math.random()*4|0],vel=[],p=points(n,()=>[x,y,z],col,big?.4:.25);
+for(let i=0;i<n;i++){const v=new THREE.Vector3(R(),R(),R()).normalize().multiplyScalar((big?9:5)*(.4+Math.random()*.6));vel.push(v)}bursts.push({p,vel,t:0});boom()}
+
+let gather=null,target,gt={k:0};
+function makeGather(){const c=document.createElement('canvas');c.width=300;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.font='900 90px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('2027',150,52);const d=x.getImageData(0,0,300,100).data,pts=[];for(let j=0;j<100;j+=2)for(let i=0;i<300;i+=2)if(d[(j*300+i)*4+3]>128)pts.push([(i-150)/28,(50-j)/28+1,0]);
+gather=points(pts.length,()=>[R(30),R(30),R(20)],0xffd36b,.15);const from=gather.geometry.attributes.position.array.slice();target={from,pts};gt.k=0;gsap.to(gt,{k:1,duration:4,ease:'power3.inOut'})}
+
+let ac,master,muted=false,beat;
+function tone(f,dur,vol,type='sine',delay=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur)}
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(ac||!A)return;ac=new A();master=ac.createGain();master.connect(ac.destination);let i=0;const chords=[[261,329,392,494],[220,261,329,392],[174,220,261,329],[196,247,294,392]];beat=setInterval(()=>{if(document.hidden)return;const c=chords[(i>>3)%4];tone(c[i%4]*2,1.4,.04,'triangle');if(i%8==0)c.forEach(f=>tone(f/2,3.6,.025));i++},420);$('#mute').textContent='Sound on'}
+function boom(){tone(90,.7,.18,'triangle');for(let i=0;i<6;i++)tone(900+Math.random()*2200,.15,.025,'square',.15+i*.06)}
+$('#mute').onclick=()=>{if(!ac){audio();return}muted=!muted;master.gain.value=muted?0:1;$('#mute').textContent=muted?'Sound off':'Sound on'};
+
+function words(t){return t.split(' ').map(w=>`<span class="w">${w} </span>`).join('')}
+function show(html){ui.innerHTML=html;ui.querySelectorAll('h1,h2,p').forEach((e,i)=>{if(!e.closest('.card')){e.innerHTML=words(e.textContent);gsap.from(e.children,{opacity:0,y:30,rotateX:-90,z:-200,stagger:.07,delay:i*.7,duration:.8,ease:'back.out(1.7)'})}});ui.querySelectorAll('button').forEach(b=>gsap.from(b,{scale:0,rotation:-8,delay:1,duration:.8,ease:'elastic.out(1,.5)'}))}
+function btn(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{tone(660,.2,.08);tone(990,.3,.06,'sine',.08);b.disabled=true;fn()};ui.append(b);gsap.from(b,{y:60,opacity:0,delay:1.4,ease:'back.out'})}
+const grow=(g,s)=>gsap.to(g.scale,{x:s,y:s,z:s,duration:1.6,ease:s>.01?'elastic.out(1,.7)':'power3.in'});
+let mode=0,tl;
+function intro(){mode=0;rig.z=14;
+gsap.to('#fade',{opacity:0,duration:2});seed.visible=true;gsap.fromTo(seed.material,{size:.1},{size:5,duration:2.5,ease:'expo.in',onComplete(){seed.visible=false;grow(portal,1);
+show('<h1>Hey Vivi! ✨</h1><p>Before 2026 ends, I have a little surprise for you…</p>');
+btn('ENTER YOUR SURPRISE',()=>{audio();if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});ui.innerHTML='';gsap.to(rig,{z:-9,duration:3,ease:'power3.in',onComplete:party})})}})}
+function party(){mode=1;portal.scale.setScalar(.001);gsap.fromTo(rig,{z:50},{z:14,duration:2.5,ease:'expo.out'});grow(year,1);auto=1;
+show('<h1>HAPPY NEW YEAR 2027!</h1>');btn('I have something to tell you',()=>{auto=0;grow(year,.001);card(0)})}
+const msgs=['Some people enter our lives unexpectedly…','Glad our paths crossed in 2026.','Even a new friendship can bring some really nice moments.','Hope we create more amazing memories in 2027!'];
+function card(i){mode=2;show(`<div class="card"><span>${words(msgs[i])}</span></div>`);const c=ui.firstChild;
+gsap.from(c,[{rotationY:180,z:-600},{rotationX:-100,y:-300},{x:500,rotationY:-70},{scale:.1,rotation:200}][i]);
+gsap.from(c.querySelectorAll('.w'),{opacity:0,scale:2.5,stagger:.12,delay:.6});
+btn(i<3?'Next':'Open your wishes',()=>gsap.to(c,{x:-500,rotationY:80,opacity:0,duration:.6,onComplete:()=>i<3?card(i+1):wishes()}))}
+const W=['More happiness.','More success.','More beautiful opportunities.','Less stress and more smiles.','Dreams becoming reality.','Endless reasons to be happy.'];
+let wi=0;
+function wishes(){mode=3;wi=0;grow(crystal,1);show('<h2 id="wish">Tap the crystal for a wish</h2><p id="count">6 wishes are waiting</p>')}
+function wish(){if(wi>=6)return;burst(0,0,1);gsap.to(gem.rotation,{y:'+=6.28',duration:1.2});const h=$('#wish');h.textContent=W[wi++];gsap.fromTo(h,{scale:.2,rotateX:90},{scale:1,rotateX:0,ease:'back.out(2)'});$('#count').textContent=wi<6?`${6-wi} more to find`:'All yours, Vivi';if(wi==6)btn('One last surprise',finale)}
+function finale(){mode=4;ui.innerHTML='';grow(crystal,.001);tl=gsap.timeline();
+tl.to('#fade',{opacity:.92,duration:1.5}).add(makeGather).to('#fade',{opacity:0,duration:1.5})
+.add(()=>{auto=2},'+=3').add(()=>show('<h2>New year, new beginnings, and more beautiful moments ahead!</h2>'),'+=1')
+.add(()=>show('<h2>Really glad I met you in 2026. Wishing you an amazing 2027! ✨</h2>'),'+=6')
+.add(()=>{show('<h1>HAPPY NEW YEAR, BESTIE! 🎆</h1>');btn('Replay the surprise',replay)},'+=6')}
+function replay(){auto=0;ui.innerHTML='';gsap.to('#fade',{opacity:1,duration:1,onComplete(){scene.remove(gather);gather=null;intro()}})}
+
+let px=0,py=0,sx=0,sy=0;
+function tilt(x,y){px=x;py=y;const c=$('.card');if(c)gsap.to(c,{rotationY:x*18,rotationX:-y*18,duration:.5,overwrite:'auto'})}
+addEventListener('pointermove',e=>tilt(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1));
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)tilt(Math.max(-1,Math.min(1,e.gamma/30)),Math.max(-1,Math.min(1,(e.beta-45)/30)))});
+const ray=new THREE.Raycaster();
+addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+addEventListener('pointerup',e=>{if(e.target.tagName=='BUTTON')return;if(mode==3){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);if(ray.intersectObject(gem).length)wish()}else if(mode==2&&sy-e.clientY>60)ui.querySelector('button:not(:disabled)')?.click()});
+addEventListener('keydown',e=>{if(mode==3&&e.key=='w')wish()});
+
+const clock=new THREE.Clock();let fw=0;
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+const fit=Math.max(1,.95/cam.aspect),a=mode==1?Math.sin(t*.4)*.6:px*.12,d=rig.z*(mode?fit:1);
+cam.position.set(Math.sin(a)*d,-py*1.2,Math.cos(a)*d);cam.lookAt(0,0,mode==0?rig.z-10:0);
+stars.rotation.y=t*.012;dust.rotation.y=-t*.08;dust.position.y=Math.sin(t*.5)*.4;
+portal.children.forEach((m,i)=>m.rotation.z+=dt*(i%2?-.4:.3)*(1+i*.1));
+year.children.forEach((g,i)=>{g.rotation.y=Math.sin(t*.9+i*.7)*.45;g.position.y=Math.sin(t*1.3+i)*.15});
+crystal.rotation.y+=dt*.5;orbit.rotation.z+=dt;
+charms.forEach((m,i)=>{m.rotation.x+=dt*.6;m.rotation.y+=dt*.4;m.position.y+=Math.sin(t+i)*dt*.2});
+if(auto&&(fw-=dt)<0){fw=auto==2?.45:1;burst(R(7),R(4)+1.5,-5+R(3),auto==2)}
+bursts=bursts.filter(b=>{b.t+=dt;const at=b.p.geometry.attributes.position;b.vel.forEach((v,i)=>{v.multiplyScalar(1-dt*1.3);v.y-=dt*2.2;at.array[i*3]+=v.x*dt;at.array[i*3+1]+=v.y*dt;at.array[i*3+2]+=v.z*dt});at.needsUpdate=true;b.p.material.opacity=1-b.t/2.4;if(b.t<2.4)return true;scene.remove(b.p);b.p.geometry.dispose();b.p.material.dispose();return false});
+if(gather){const at=gather.geometry.attributes.position,k=gt.k;target.pts.forEach((p,i)=>{for(let j=0;j<3;j++){const f=target.from[i*3+j];at.array[i*3+j]=f+(p[j]-f)*k+(j<2?Math.sin(k*3.14)*Math.sin(i+j*1.6)*3:0)}});at.needsUpdate=true}
+comp.render()})();
+intro();
+</script></body></html>
